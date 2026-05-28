@@ -1,4 +1,4 @@
-name: 🔨 Build Project 404 - Poco F3 (alioth)
+name: Build Project 404 - Poco F3 alioth
 
 on:
   workflow_dispatch:
@@ -24,39 +24,31 @@ on:
         type: boolean
 
 env:
-  # ── Konfigurasi ROM ──────────────────────────────────────────
   ROM_MANIFEST_URL: "https://github.com/Project-404/manifest"
-  ROM_MANIFEST_BRANCH: "eleven"           # Android 11
-  DEVICE_CODENAME: "alioth"              # Codename Poco F3
+  ROM_MANIFEST_BRANCH: "eleven"
+  DEVICE_CODENAME: "alioth"
   LUNCH_TARGET: "p404_alioth"
 
-  # ── Device Tree (AliothDevelopment - AOSP Android 11) ────────
   DEVICE_TREE_URL: "https://github.com/AliothDevelopment/android_device_xiaomi_alioth"
   DEVICE_TREE_BRANCH: "eleven"
   DEVICE_TREE_PATH: "device/xiaomi/alioth"
 
-  # ── Device Common Tree sm8250 (AliothDevelopment) ─────────────
   DEVICE_COMMON_URL: "https://github.com/AliothDevelopment/android_device_xiaomi_sm8250-common"
   DEVICE_COMMON_BRANCH: "eleven"
   DEVICE_COMMON_PATH: "device/xiaomi/sm8250-common"
 
-  # ── Kernel: Official-Ayrton990 CAF/CLO (QK-eleven) ───────────
-  # Based on LA.UM.9.12.r1 CLO tag + LTS upstreams, tested for inline use
   KERNEL_URL: "https://github.com/Official-Ayrton990/android_kernel_xiaomi_sm8250"
   KERNEL_BRANCH: "QK-eleven"
   KERNEL_PATH: "kernel/xiaomi/sm8250"
 
-  # ── Vendor blobs alioth (AliothDevelopment) ───────────────────
   VENDOR_URL: "https://github.com/AliothDevelopment/android_vendor_xiaomi_alioth"
   VENDOR_BRANCH: "eleven"
   VENDOR_PATH: "vendor/xiaomi/alioth"
 
-  # ── Common vendor sm8250 (AliothDevelopment) ──────────────────
   COMMON_VENDOR_URL: "https://github.com/AliothDevelopment/android_vendor_xiaomi_sm8250-common"
   COMMON_VENDOR_BRANCH: "eleven"
   COMMON_VENDOR_PATH: "vendor/xiaomi/sm8250-common"
 
-  # ── ccache ────────────────────────────────────────────────────
   CCACHE_SIZE: "10G"
   CCACHE_DIR: "/home/runner/.ccache"
 
@@ -64,11 +56,10 @@ jobs:
   build:
     name: Build ROM
     runs-on: ubuntu-22.04
-    timeout-minutes: 360  # 6 jam maksimum GitHub Actions
-    
+    timeout-minutes: 360
+
     steps:
-      # ── 1. Free up disk space ─────────────────────────────────
-      - name: 🧹 Free up disk space
+      - name: Free up disk space
         run: |
           echo "Disk sebelum cleanup:"
           df -h
@@ -78,17 +69,16 @@ jobs:
           sudo rm -rf /opt/hostedtoolcache/CodeQL
           sudo apt-get purge -y \
             aria2 ansible azure-cli shellcheck rpm xorriso zsync \
-            clang-* llvm-* dotnet-* powershell libmono-* mono-* \
+            dotnet-* powershell libmono-* mono-* \
             ghc-* google-chrome-stable google-cloud-cli \
             firefox microsoft-edge-stable openjdk-* temurin-* \
-            php-* mono-* hhvm yarn 2>/dev/null || true
+            php-* hhvm yarn 2>/dev/null || true
           sudo apt-get autoremove -y
           sudo apt-get clean
           echo "Disk setelah cleanup:"
           df -h
 
-      # ── 2. Install dependencies ───────────────────────────────
-      - name: 📦 Install build dependencies
+      - name: Install build dependencies
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y \
@@ -101,32 +91,29 @@ jobs:
             pngcrush schedtool squashfs-tools imagemagick \
             liblz4-tool optipng rsync ccache
 
-      # ── 3. Setup repo tool ────────────────────────────────────
-      - name: 🔧 Setup repo tool
+      - name: Setup repo tool
         run: |
           mkdir -p ~/bin
           curl https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo
           chmod a+x ~/bin/repo
           echo "$HOME/bin" >> $GITHUB_PATH
 
-      # ── 4. Configure git ──────────────────────────────────────
-      - name: ⚙️ Configure git
+      - name: Configure git
         run: |
           git config --global user.name "GitHub Actions Bot"
           git config --global user.email "actions@github.com"
           git config --global color.ui false
 
-      # ── 5. Setup ccache ───────────────────────────────────────
-      - name: ⚡ Setup ccache
+      - name: Setup ccache
         if: ${{ inputs.USE_CCACHE == true }}
         run: |
           ccache --max-size=${{ env.CCACHE_SIZE }}
           ccache --set-config=compression=true
-          ccache -z  # reset stats
+          ccache -z
           echo "USE_CCACHE=1" >> $GITHUB_ENV
           echo "CCACHE_EXEC=$(which ccache)" >> $GITHUB_ENV
 
-      - name: 💾 Restore ccache
+      - name: Restore ccache
         if: ${{ inputs.USE_CCACHE == true }}
         uses: actions/cache@v3
         with:
@@ -135,8 +122,7 @@ jobs:
           restore-keys: |
             ccache-alioth-${{ env.ROM_MANIFEST_BRANCH }}-
 
-      # ── 6. Initialize & sync ROM source ───────────────────────
-      - name: 📥 Initialize ROM manifest
+      - name: Initialize ROM manifest
         run: |
           mkdir -p ~/rom
           cd ~/rom
@@ -145,9 +131,9 @@ jobs:
             -b ${{ env.ROM_MANIFEST_BRANCH }} \
             --depth=1 \
             --no-repo-verify
-          echo "Manifest initialized ✅"
+          echo "Manifest initialized"
 
-      - name: 🔄 Sync ROM source
+      - name: Sync ROM source
         run: |
           cd ~/rom
           repo sync \
@@ -158,11 +144,10 @@ jobs:
             --no-tags \
             --optimized-fetch \
             --prune
-          echo "Sync selesai ✅"
+          echo "Sync selesai"
           df -h
 
-      # ── 7. Clone device trees ─────────────────────────────────
-      - name: 📱 Clone device tree (alioth)
+      - name: Clone device tree alioth
         run: |
           cd ~/rom
           git clone \
@@ -171,9 +156,9 @@ jobs:
             -b ${{ env.DEVICE_TREE_BRANCH }} \
             ${{ env.DEVICE_TREE_URL }} \
             ${{ env.DEVICE_TREE_PATH }}
-          echo "Device tree cloned ✅"
+          echo "Device tree cloned"
 
-      - name: 📱 Clone device common tree (sm8250-common)
+      - name: Clone device common tree sm8250-common
         run: |
           cd ~/rom
           git clone \
@@ -182,9 +167,9 @@ jobs:
             -b ${{ env.DEVICE_COMMON_BRANCH }} \
             ${{ env.DEVICE_COMMON_URL }} \
             ${{ env.DEVICE_COMMON_PATH }}
-          echo "Device common tree cloned ✅"
+          echo "Device common tree cloned"
 
-      - name: 🔩 Clone kernel (CAF/CLO - Official-Ayrton990 QK-eleven)
+      - name: Clone kernel CAF CLO QK-eleven
         run: |
           cd ~/rom
           git clone \
@@ -193,9 +178,9 @@ jobs:
             -b ${{ env.KERNEL_BRANCH }} \
             ${{ env.KERNEL_URL }} \
             ${{ env.KERNEL_PATH }}
-          echo "Kernel cloned ✅"
+          echo "Kernel cloned"
 
-      - name: 📦 Clone vendor blobs
+      - name: Clone vendor blobs
         run: |
           cd ~/rom
           git clone \
@@ -204,140 +189,106 @@ jobs:
             -b ${{ env.VENDOR_BRANCH }} \
             ${{ env.VENDOR_URL }} \
             ${{ env.VENDOR_PATH }}
-
           git clone \
             --depth=1 \
             --single-branch \
             -b ${{ env.COMMON_VENDOR_BRANCH }} \
             ${{ env.COMMON_VENDOR_URL }} \
             ${{ env.COMMON_VENDOR_PATH }}
-          echo "Vendor blobs cloned ✅"
+          echo "Vendor blobs cloned"
 
-      # ── 8. Patch: Disable AOSP recovery → TWRP-flashable output ──
-      # Menghapus TARGET_USES_AOSP_RECOVERY=true agar ROM menggunakan
-      # recovery slot biasa yang bisa diganti TWRP, sehingga ROM ZIP
-      # bisa diflash lewat TWRP / OrangeFox milik nebrasy
-      - name: 🔧 Patch: Force TWRP-flashable output
+      - name: Patch for TWRP-flashable output
         run: |
           DT="$HOME/rom/${{ env.DEVICE_TREE_PATH }}"
           DC="$HOME/rom/${{ env.DEVICE_COMMON_PATH }}"
-
-          for f in \
-            "$DT/device.mk" \
-            "$DT/BoardConfig.mk" \
-            "$DC/BoardConfigCommon.mk" \
-            "$DC/device.mk"; do
+          for f in "$DT/device.mk" "$DT/BoardConfig.mk" "$DC/BoardConfigCommon.mk" "$DC/device.mk"; do
             if [ -f "$f" ]; then
-              # Hapus flag AOSP recovery yang mencegah TWRP flash
-              sed -i '/TARGET_USES_AOSP_RECOVERY\s*:=\s*true/d' "$f"
-              # Pastikan tidak ada override recovery yang tidak perlu
-              sed -i '/BOARD_USES_RECOVERY_AS_BOOT\s*:=\s*true/d' "$f"
+              sed -i '/TARGET_USES_AOSP_RECOVERY[[:space:]]*:=[[:space:]]*true/d' "$f"
+              sed -i '/BOARD_USES_RECOVERY_AS_BOOT[[:space:]]*:=[[:space:]]*true/d' "$f"
               echo "Patched: $f"
             fi
           done
-
-          # Tambahkan flag eksplisit agar output ZIP kompatibel TWRP
           echo "" >> "$DT/device.mk"
-          echo "# TWRP-compatible recovery output" >> "$DT/device.mk"
           echo "TARGET_USES_AOSP_RECOVERY := false" >> "$DT/device.mk"
-          echo "Patch selesai ✅"
+          echo "Patch selesai"
 
-      # ── 9. Pre-build info ─────────────────────────────────────
-      - name: ℹ️ Pre-build disk & system info
+      - name: Pre-build info
         run: |
           echo "===== Disk Usage ====="
           df -h
-          echo "===== CPU Info ====="
+          echo "===== CPU ====="
           nproc --all
-          echo "===== RAM Info ====="
+          echo "===== RAM ====="
           free -h
 
-      # ── 10. Build ROM ─────────────────────────────────────────
-      - name: 🔨 Build ROM
+      - name: Build ROM
         run: |
           cd ~/rom
           source build/envsetup.sh
           lunch ${{ env.LUNCH_TARGET }}-${{ inputs.BUILD_TYPE }}
-
           if [ "${{ inputs.USE_CCACHE }}" = "true" ]; then
             export USE_CCACHE=1
             export CCACHE_EXEC=$(which ccache)
           fi
-
           make bacon -j$(nproc --all) 2>&1 | tee build.log
+          echo "Build selesai"
 
-          echo "Build selesai ✅"
-
-      # ── 11. Verify & collect output ───────────────────────────
-      - name: 📋 Verify build output
+      - name: Verify build output
         run: |
           OUT="$HOME/rom/out/target/product/${{ env.DEVICE_CODENAME }}"
           echo "===== Output files ====="
           ls -lh "$OUT"/*.zip 2>/dev/null || echo "Tidak ada ZIP ditemukan"
-          ls -lh "$OUT"/recovery.img 2>/dev/null && echo "recovery.img ada ✅" || true
-
-          # Ambil file ROM utama (bukan ota_update)
+          ls -lh "$OUT"/recovery.img 2>/dev/null || true
           ROM_FILE=$(ls "$OUT"/*.zip 2>/dev/null | grep -v 'ota_update' | head -1)
           if [ -n "$ROM_FILE" ]; then
             echo "ROM_FILE=$(basename $ROM_FILE)" >> $GITHUB_ENV
-            echo "ROM ditemukan: $(basename $ROM_FILE) ✅"
+            echo "ROM ditemukan: $(basename $ROM_FILE)"
           else
-            echo "❌ ROM ZIP tidak ditemukan! Cek build.log"
+            echo "ROM ZIP tidak ditemukan! Cek build.log"
             exit 1
           fi
 
-      # ── 12. Upload artifact ───────────────────────────────────
-      - name: 📤 Upload ROM as artifact
+      - name: Upload ROM as artifact
         uses: actions/upload-artifact@v3
         with:
           name: "Project404-${{ env.DEVICE_CODENAME }}-${{ github.run_number }}"
           path: ~/rom/out/target/product/${{ env.DEVICE_CODENAME }}/*.zip
           retention-days: 7
 
-      # ── 13. Upload ke GitHub Release ──────────────────────────
-      - name: 🚀 Create GitHub Release
+      - name: Create GitHub Release
         if: ${{ inputs.UPLOAD_TO_RELEASE == true }}
         uses: softprops/action-gh-release@v1
         with:
           tag_name: "p404-alioth-${{ github.run_number }}"
-          name: "Project 404 - Poco F3 (alioth) #${{ github.run_number }}"
+          name: "Project 404 - Poco F3 alioth build ${{ github.run_number }}"
           body: |
-            ## 📱 Project 404 ROM - Poco F3 (alioth)
+            Project 404 ROM - Poco F3 (alioth)
 
-            **Build Info:**
-            - Android Version: 11
+            Build Info:
+            - Android: 11
             - Build Type: ${{ inputs.BUILD_TYPE }}
-            - Kernel: Official-Ayrton990 CAF/CLO (QK-eleven branch)
-            - Build Number: #${{ github.run_number }}
+            - Kernel: Official-Ayrton990 CAF/CLO QK-eleven
+            - Build: #${{ github.run_number }}
 
-            **Sumber repo yang digunakan:**
-            - Device tree: AliothDevelopment @ eleven
-            - Kernel: Official-Ayrton990 (CAF/CLO LA.UM.9.12.r1)
-            - Vendor: AliothDevelopment @ eleven
-
-            **Cara Flash di TWRP / OrangeFox:**
+            Cara Flash di TWRP / OrangeFox:
             1. Boot ke TWRP
-            2. Wipe → Format Data (ketik "yes")
-            3. Wipe System, Cache, Dalvik/ART
+            2. Wipe - Format Data (ketik yes)
+            3. Wipe System, Cache, Dalvik
             4. Flash ROM ZIP ini
-            5. Flash GApps jika diperlukan
-            6. Reboot System
+            5. Reboot System
 
-            > ⚠️ Pastikan firmware MIUI V12.x atau V13.x sudah terpasang!
-            > ⚠️ Backup data penting sebelum flash!
+            Pastikan firmware MIUI V12.x atau V13.x sudah terpasang!
           files: ~/rom/out/target/product/${{ env.DEVICE_CODENAME }}/*.zip
           draft: false
           prerelease: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # ── 14. ccache stats ──────────────────────────────────────
-      - name: 📊 ccache stats
+      - name: ccache stats
         if: ${{ inputs.USE_CCACHE == true }}
         run: ccache -s
 
-      # ── 15. Upload build log jika gagal ───────────────────────
-      - name: 📋 Upload build log (jika gagal)
+      - name: Upload build log on failure
         if: failure()
         uses: actions/upload-artifact@v3
         with:
