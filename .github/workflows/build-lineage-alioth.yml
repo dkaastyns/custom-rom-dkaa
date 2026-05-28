@@ -203,8 +203,10 @@ jobs:
 
       - name: Pre-build info & Add Swap Space
         run: |
-          echo "===== Menambah Swap Space 10GB ====="
-          sudo fallocate -l 10G /swapfile
+          echo "===== Menambah Swap Space 10GB (Metode DD) ====="
+          sudo swapoff -a || true
+          sudo rm -f /swapfile
+          sudo dd if=/dev/zero of=/swapfile bs=1M count=10240 status=progress
           sudo chmod 600 /swapfile
           sudo mkswap /swapfile
           sudo swapon /swapfile
