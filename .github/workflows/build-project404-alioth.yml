@@ -115,7 +115,7 @@ jobs:
 
       - name: Restore ccache
         if: ${{ inputs.USE_CCACHE == true }}
-        uses: actions/cache@v3
+        uses: actions/cache@v4
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ccache-alioth-${{ env.ROM_MANIFEST_BRANCH }}-${{ github.run_id }}
@@ -249,7 +249,7 @@ jobs:
           fi
 
       - name: Upload ROM as artifact
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: "Project404-${{ env.DEVICE_CODENAME }}-${{ github.run_number }}"
           path: ~/rom/out/target/product/${{ env.DEVICE_CODENAME }}/*.zip
@@ -290,7 +290,7 @@ jobs:
 
       - name: Upload build log on failure
         if: failure()
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: build-log-failed
           path: ~/rom/build.log
