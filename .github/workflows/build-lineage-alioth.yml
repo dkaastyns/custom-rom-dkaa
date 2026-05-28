@@ -45,15 +45,10 @@ env:
   KERNEL_BRANCH: "QK-eleven"
   KERNEL_PATH: "kernel/xiaomi/sm8250"
 
-  # Vendor blobs alioth
-  VENDOR_URL: "https://github.com/xiaomi-sm8250-devs/proprietary_vendor_xiaomi_alioth"
+  # Vendor blobs (TheMuppets - mencakup alioth & sm8250-common)
+  VENDOR_URL: "https://github.com/TheMuppets/proprietary_vendor_xiaomi"
   VENDOR_BRANCH: "lineage-18.1"
-  VENDOR_PATH: "vendor/xiaomi/alioth"
-
-  # Vendor common sm8250
-  VENDOR_COMMON_URL: "https://github.com/xiaomi-sm8250-devs/proprietary_vendor_xiaomi_sm8250-common"
-  VENDOR_COMMON_BRANCH: "lineage-18.1"
-  VENDOR_COMMON_PATH: "vendor/xiaomi/sm8250-common"
+  VENDOR_PATH: "vendor/xiaomi"
 
   CCACHE_SIZE: "10G"
   CCACHE_DIR: "/home/runner/.ccache"
@@ -188,7 +183,7 @@ jobs:
             ${{ env.KERNEL_PATH }}
           echo "Kernel cloned"
 
-      - name: Clone vendor blobs alioth
+      - name: Clone vendor blobs dari TheMuppets
         run: |
           cd ~/rom
           git clone \
@@ -197,18 +192,7 @@ jobs:
             -b ${{ env.VENDOR_BRANCH }} \
             ${{ env.VENDOR_URL }} \
             ${{ env.VENDOR_PATH }}
-          echo "Vendor alioth cloned"
-
-      - name: Clone vendor common sm8250-common
-        run: |
-          cd ~/rom
-          git clone \
-            --depth=1 \
-            --single-branch \
-            -b ${{ env.VENDOR_COMMON_BRANCH }} \
-            ${{ env.VENDOR_COMMON_URL }} \
-            ${{ env.VENDOR_COMMON_PATH }}
-          echo "Vendor common cloned"
+          echo "Vendor TheMuppets berhasil di-clone"
 
       - name: Pre-build info
         run: |
@@ -269,10 +253,10 @@ jobs:
             - Kernel: Official-Ayrton990 CAF/CLO QK-eleven
             - Build: #${{ github.run_number }}
 
-            Device Trees (xiaomi-sm8250-devs official):
+            Device & Vendor Trees:
             - Device: xiaomi-sm8250-devs/android_device_xiaomi_alioth @ lineage-18.1
             - Common: xiaomi-sm8250-devs/android_device_xiaomi_sm8250-common @ lineage-18.1
-            - Vendor: xiaomi-sm8250-devs/proprietary_vendor_xiaomi_alioth @ lineage-18.1
+            - Vendor: TheMuppets/proprietary_vendor_xiaomi @ lineage-18.1
             - Kernel: Official-Ayrton990/android_kernel_xiaomi_sm8250 @ QK-eleven
 
             Cara Flash di TWRP / OrangeFox:
