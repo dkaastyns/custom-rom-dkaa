@@ -46,7 +46,7 @@ env:
   KERNEL_PATH: "kernel/xiaomi/sm8250"
 
   # Vendor blobs (TheMuppets - mencakup alioth & sm8250-common)
-  VENDOR_URL: "https://github.com/TheMuppets/proprietary_vendor_xiaomi"
+  VENDOR_URL: "https://gitlab.com/the-muppets/proprietary_vendor_xiaomi.git"
   VENDOR_BRANCH: "lineage-18.1"
   VENDOR_PATH: "vendor/xiaomi"
 
