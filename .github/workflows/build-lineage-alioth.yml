@@ -178,16 +178,22 @@ jobs:
             ${{ env.KERNEL_PATH }}
           echo "Kernel cloned"
 
-      - name: Clone vendor blobs dari TheMuppets
+      - name: Clone vendor blobs dari TheMuppets (Sparse Checkout)
         run: |
           cd ~/rom
-          git clone \
-            --depth=1 \
-            --single-branch \
-            -b ${{ env.VENDOR_BRANCH }} \
-            ${{ env.VENDOR_URL }} \
-            ${{ env.VENDOR_PATH }}
-          echo "Vendor TheMuppets berhasil di-clone"
+          mkdir -p ${{ env.VENDOR_PATH }}
+          cd ${{ env.VENDOR_PATH }}
+          git init
+          git remote add origin ${{ env.VENDOR_URL }}
+          # Ambil data spesifik dari branch tanpa mengunduh isinya dulu
+          git fetch --depth=1 origin ${{ env.VENDOR_BRANCH }}
+          # Aktifkan sparse checkout mode cone (otomatis ambil root files)
+          git sparse-checkout init --cone
+          # Set folder apa saja yang mau ditarik (hanya Poco F3)
+          git sparse-checkout set alioth sm8250-common
+          # Eksekusi penarikan file
+          git checkout FETCH_HEAD
+          echo "Vendor TheMuppets berhasil di-clone (Hanya alioth & sm8250-common)"
 
       - name: Clone hardware xiaomi
         run: |
