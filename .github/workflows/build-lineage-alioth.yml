@@ -1,4 +1,4 @@
-name: Build Project 404 - Poco F3 alioth
+name: Build LineageOS 18.1 - Poco F3 alioth
 
 on:
   workflow_dispatch:
@@ -24,39 +24,47 @@ on:
         type: boolean
 
 env:
-  ROM_MANIFEST_URL: "https://github.com/Project-404/manifest"
-  ROM_MANIFEST_BRANCH: "eleven"
+  # ROM Manifest - LineageOS 18.1 (Android 11)
+  ROM_MANIFEST_URL: "https://github.com/LineageOS/android.git"
+  ROM_MANIFEST_BRANCH: "lineage-18.1"
   DEVICE_CODENAME: "alioth"
-  LUNCH_TARGET: "p404_alioth"
+  LUNCH_TARGET: "lineage_alioth"
 
-  DEVICE_TREE_URL: "https://github.com/AliothDevelopment/android_device_xiaomi_alioth"
-  DEVICE_TREE_BRANCH: "eleven"
+  # Device tree - xiaomi-sm8250-devs (official LineageOS maintainer)
+  DEVICE_TREE_URL: "https://github.com/xiaomi-sm8250-devs/android_device_xiaomi_alioth"
+  DEVICE_TREE_BRANCH: "lineage-18.1"
   DEVICE_TREE_PATH: "device/xiaomi/alioth"
 
-  DEVICE_COMMON_URL: "https://github.com/AliothDevelopment/android_device_xiaomi_sm8250-common"
-  DEVICE_COMMON_BRANCH: "eleven"
+  # Device common tree sm8250
+  DEVICE_COMMON_URL: "https://github.com/xiaomi-sm8250-devs/android_device_xiaomi_sm8250-common"
+  DEVICE_COMMON_BRANCH: "lineage-18.1"
   DEVICE_COMMON_PATH: "device/xiaomi/sm8250-common"
 
+  # Kernel - CAF/CLO Official-Ayrton990 QK-eleven
   KERNEL_URL: "https://github.com/Official-Ayrton990/android_kernel_xiaomi_sm8250"
   KERNEL_BRANCH: "QK-eleven"
   KERNEL_PATH: "kernel/xiaomi/sm8250"
 
-  VENDOR_URL: "https://github.com/AliothDevelopment/android_vendor_xiaomi_alioth"
-  VENDOR_BRANCH: "eleven"
+  # Vendor blobs alioth
+  VENDOR_URL: "https://github.com/xiaomi-sm8250-devs/proprietary_vendor_xiaomi_alioth"
+  VENDOR_BRANCH: "lineage-18.1"
   VENDOR_PATH: "vendor/xiaomi/alioth"
 
-  COMMON_VENDOR_URL: "https://github.com/AliothDevelopment/android_vendor_xiaomi_sm8250-common"
-  COMMON_VENDOR_BRANCH: "eleven"
-  COMMON_VENDOR_PATH: "vendor/xiaomi/sm8250-common"
+  # Vendor common sm8250
+  VENDOR_COMMON_URL: "https://github.com/xiaomi-sm8250-devs/proprietary_vendor_xiaomi_sm8250-common"
+  VENDOR_COMMON_BRANCH: "lineage-18.1"
+  VENDOR_COMMON_PATH: "vendor/xiaomi/sm8250-common"
 
   CCACHE_SIZE: "10G"
   CCACHE_DIR: "/home/runner/.ccache"
 
 jobs:
   build:
-    name: Build ROM
+    name: Build LineageOS 18.1
     runs-on: ubuntu-22.04
     timeout-minutes: 360
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     steps:
       - name: Free up disk space
@@ -68,7 +76,6 @@ jobs:
           sudo rm -rf /opt/ghc
           sudo rm -rf /opt/hostedtoolcache/CodeQL
           sudo apt-get purge -y \
-            aria2 ansible azure-cli shellcheck rpm xorriso zsync \
             dotnet-* powershell libmono-* mono-* \
             ghc-* google-chrome-stable google-cloud-cli \
             firefox microsoft-edge-stable openjdk-* temurin-* \
@@ -115,20 +122,21 @@ jobs:
 
       - name: Restore ccache
         if: ${{ inputs.USE_CCACHE == true }}
-        uses: actions/cache@v4
+        uses: actions/cache@v4.2.3
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ccache-alioth-${{ env.ROM_MANIFEST_BRANCH }}-${{ github.run_id }}
+          key: ccache-alioth-lineage181-${{ github.run_id }}
           restore-keys: |
-            ccache-alioth-${{ env.ROM_MANIFEST_BRANCH }}-
+            ccache-alioth-lineage181-
 
-      - name: Initialize ROM manifest
+      - name: Initialize LineageOS 18.1 manifest
         run: |
           mkdir -p ~/rom
           cd ~/rom
           repo init \
             -u ${{ env.ROM_MANIFEST_URL }} \
             -b ${{ env.ROM_MANIFEST_BRANCH }} \
+            --git-lfs \
             --depth=1 \
             --no-repo-verify
           echo "Manifest initialized"
@@ -158,7 +166,7 @@ jobs:
             ${{ env.DEVICE_TREE_PATH }}
           echo "Device tree cloned"
 
-      - name: Clone device common tree sm8250-common
+      - name: Clone device common sm8250-common
         run: |
           cd ~/rom
           git clone \
@@ -180,7 +188,7 @@ jobs:
             ${{ env.KERNEL_PATH }}
           echo "Kernel cloned"
 
-      - name: Clone vendor blobs
+      - name: Clone vendor blobs alioth
         run: |
           cd ~/rom
           git clone \
@@ -189,55 +197,45 @@ jobs:
             -b ${{ env.VENDOR_BRANCH }} \
             ${{ env.VENDOR_URL }} \
             ${{ env.VENDOR_PATH }}
+          echo "Vendor alioth cloned"
+
+      - name: Clone vendor common sm8250-common
+        run: |
+          cd ~/rom
           git clone \
             --depth=1 \
             --single-branch \
-            -b ${{ env.COMMON_VENDOR_BRANCH }} \
-            ${{ env.COMMON_VENDOR_URL }} \
-            ${{ env.COMMON_VENDOR_PATH }}
-          echo "Vendor blobs cloned"
-
-      - name: Patch for TWRP-flashable output
-        run: |
-          DT="$HOME/rom/${{ env.DEVICE_TREE_PATH }}"
-          DC="$HOME/rom/${{ env.DEVICE_COMMON_PATH }}"
-          for f in "$DT/device.mk" "$DT/BoardConfig.mk" "$DC/BoardConfigCommon.mk" "$DC/device.mk"; do
-            if [ -f "$f" ]; then
-              sed -i '/TARGET_USES_AOSP_RECOVERY[[:space:]]*:=[[:space:]]*true/d' "$f"
-              sed -i '/BOARD_USES_RECOVERY_AS_BOOT[[:space:]]*:=[[:space:]]*true/d' "$f"
-              echo "Patched: $f"
-            fi
-          done
-          echo "" >> "$DT/device.mk"
-          echo "TARGET_USES_AOSP_RECOVERY := false" >> "$DT/device.mk"
-          echo "Patch selesai"
+            -b ${{ env.VENDOR_COMMON_BRANCH }} \
+            ${{ env.VENDOR_COMMON_URL }} \
+            ${{ env.VENDOR_COMMON_PATH }}
+          echo "Vendor common cloned"
 
       - name: Pre-build info
         run: |
-          echo "===== Disk Usage ====="
+          echo "===== Disk ====="
           df -h
           echo "===== CPU ====="
           nproc --all
           echo "===== RAM ====="
           free -h
 
-      - name: Build ROM
+      - name: Build LineageOS
         run: |
           cd ~/rom
           source build/envsetup.sh
-          lunch ${{ env.LUNCH_TARGET }}-${{ inputs.BUILD_TYPE }}
+          breakfast ${{ env.DEVICE_CODENAME }}
           if [ "${{ inputs.USE_CCACHE }}" = "true" ]; then
             export USE_CCACHE=1
             export CCACHE_EXEC=$(which ccache)
           fi
-          make bacon -j$(nproc --all) 2>&1 | tee build.log
+          mka bacon -j$(nproc --all) 2>&1 | tee /home/runner/rom/build.log
           echo "Build selesai"
 
       - name: Verify build output
         run: |
-          OUT="$HOME/rom/out/target/product/${{ env.DEVICE_CODENAME }}"
+          OUT="/home/runner/rom/out/target/product/${{ env.DEVICE_CODENAME }}"
           echo "===== Output files ====="
-          ls -lh "$OUT"/*.zip 2>/dev/null || echo "Tidak ada ZIP ditemukan"
+          ls -lh "$OUT"/*.zip 2>/dev/null || echo "Tidak ada ZIP"
           ls -lh "$OUT"/recovery.img 2>/dev/null || true
           ROM_FILE=$(ls "$OUT"/*.zip 2>/dev/null | grep -v 'ota_update' | head -1)
           if [ -n "$ROM_FILE" ]; then
@@ -249,36 +247,44 @@ jobs:
           fi
 
       - name: Upload ROM as artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
-          name: "Project404-${{ env.DEVICE_CODENAME }}-${{ github.run_number }}"
-          path: ~/rom/out/target/product/${{ env.DEVICE_CODENAME }}/*.zip
+          name: "LineageOS181-${{ env.DEVICE_CODENAME }}-${{ github.run_number }}"
+          path: /home/runner/rom/out/target/product/${{ env.DEVICE_CODENAME }}/*.zip
           retention-days: 7
 
       - name: Create GitHub Release
         if: ${{ inputs.UPLOAD_TO_RELEASE == true }}
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: "p404-alioth-${{ github.run_number }}"
-          name: "Project 404 - Poco F3 alioth build ${{ github.run_number }}"
+          tag_name: "lineage181-alioth-${{ github.run_number }}"
+          name: "LineageOS 18.1 - Poco F3 alioth build ${{ github.run_number }}"
           body: |
-            Project 404 ROM - Poco F3 (alioth)
+            LineageOS 18.1 - Poco F3 (alioth) Android 11
 
             Build Info:
+            - ROM: LineageOS 18.1
             - Android: 11
             - Build Type: ${{ inputs.BUILD_TYPE }}
             - Kernel: Official-Ayrton990 CAF/CLO QK-eleven
             - Build: #${{ github.run_number }}
+
+            Device Trees (xiaomi-sm8250-devs official):
+            - Device: xiaomi-sm8250-devs/android_device_xiaomi_alioth @ lineage-18.1
+            - Common: xiaomi-sm8250-devs/android_device_xiaomi_sm8250-common @ lineage-18.1
+            - Vendor: xiaomi-sm8250-devs/proprietary_vendor_xiaomi_alioth @ lineage-18.1
+            - Kernel: Official-Ayrton990/android_kernel_xiaomi_sm8250 @ QK-eleven
 
             Cara Flash di TWRP / OrangeFox:
             1. Boot ke TWRP
             2. Wipe - Format Data (ketik yes)
             3. Wipe System, Cache, Dalvik
             4. Flash ROM ZIP ini
-            5. Reboot System
+            5. Flash GApps (MindTheGapps / NikGApps untuk Android 11)
+            6. Reboot System
 
             Pastikan firmware MIUI V12.x atau V13.x sudah terpasang!
-          files: ~/rom/out/target/product/${{ env.DEVICE_CODENAME }}/*.zip
+          files: /home/runner/rom/out/target/product/${{ env.DEVICE_CODENAME }}/*.zip
           draft: false
           prerelease: true
         env:
@@ -290,8 +296,8 @@ jobs:
 
       - name: Upload build log on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: build-log-failed
-          path: ~/rom/build.log
+          path: /home/runner/rom/build.log
           retention-days: 3
