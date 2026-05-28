@@ -24,28 +24,23 @@ on:
         type: boolean
 
 env:
-  # ROM Manifest - LineageOS 18.1 (Android 11)
   ROM_MANIFEST_URL: "https://github.com/LineageOS/android.git"
   ROM_MANIFEST_BRANCH: "lineage-18.1"
   DEVICE_CODENAME: "alioth"
   LUNCH_TARGET: "lineage_alioth"
 
-  # Device tree - xiaomi-sm8250-devs (official LineageOS maintainer)
   DEVICE_TREE_URL: "https://github.com/xiaomi-sm8250-devs/android_device_xiaomi_alioth"
   DEVICE_TREE_BRANCH: "lineage-18.1"
   DEVICE_TREE_PATH: "device/xiaomi/alioth"
 
-  # Device common tree sm8250
   DEVICE_COMMON_URL: "https://github.com/xiaomi-sm8250-devs/android_device_xiaomi_sm8250-common"
   DEVICE_COMMON_BRANCH: "lineage-18.1"
   DEVICE_COMMON_PATH: "device/xiaomi/sm8250-common"
 
-  # Kernel - CAF/CLO Official-Ayrton990 QK-eleven
   KERNEL_URL: "https://github.com/Official-Ayrton990/android_kernel_xiaomi_sm8250"
   KERNEL_BRANCH: "QK-eleven"
   KERNEL_PATH: "kernel/xiaomi/sm8250"
 
-  # Vendor blobs (TheMuppets - mencakup alioth & sm8250-common)
   VENDOR_URL: "https://gitlab.com/the-muppets/proprietary_vendor_xiaomi.git"
   VENDOR_BRANCH: "lineage-18.1"
   VENDOR_PATH: "vendor/xiaomi"
@@ -206,8 +201,13 @@ jobs:
             hardware/xiaomi
           echo "Hardware Xiaomi berhasil di-clone"
 
-      - name: Pre-build info
+      - name: Pre-build info & Add Swap Space
         run: |
+          echo "===== Menambah Swap Space 10GB ====="
+          sudo fallocate -l 10G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
           echo "===== Disk ====="
           df -h
           echo "===== CPU ====="
@@ -224,7 +224,7 @@ jobs:
             export USE_CCACHE=1
             export CCACHE_EXEC=$(which ccache)
           fi
-          mka bacon -j$(nproc --all) 2>&1 | tee /home/runner/rom/build.log
+          mka bacon -j2 2>&1 | tee /home/runner/rom/build.log
           echo "Build selesai"
 
       - name: Verify build output
